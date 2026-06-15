@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import createHttpError from 'http-errors'
 import prisma from '../../prisma/client.js'
+import logger from '../logger.js'
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -42,6 +43,7 @@ export async function register(req, res) {
   await prisma.refreshToken.create({ data: { token: refreshToken, userId: user.id } })
 
   res.cookie('refreshToken', refreshToken, COOKIE_OPTIONS)
+  logger.info({ userId: user.id, username: user.username }, 'User registered')
   res.status(201).json({ user: safeUser(user), accessToken, refreshToken })
 }
 
@@ -59,6 +61,7 @@ export async function login(req, res) {
   await prisma.refreshToken.deleteMany({ where: { userId: user.id } })
   await prisma.refreshToken.create({ data: { token: refreshToken, userId: user.id } })
 
+  logger.info({ userId: user.id, username: user.username }, 'User logged in')
   res.cookie('refreshToken', refreshToken, COOKIE_OPTIONS)
   res.json({ user: safeUser(user), accessToken, refreshToken })
 }

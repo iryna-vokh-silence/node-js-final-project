@@ -73,6 +73,129 @@ Content-Type: application/json
 
 ###
 
+### ── RATE LIMITING (відправ цей блок 11+ разів для демонстрації 429) ──
+
+### Rate limit test — запит 1/11 до auth
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "test_rate",
+  "password": "test"
+}
+
+###
+
+### Rate limit test — запит 2/11
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "test_rate",
+  "password": "test"
+}
+
+###
+
+### Rate limit test — запит 3/11
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "test_rate",
+  "password": "test"
+}
+
+###
+
+### Rate limit test — запит 4/11
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "test_rate",
+  "password": "test"
+}
+
+###
+
+### Rate limit test — запит 5/11
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "test_rate",
+  "password": "test"
+}
+
+###
+
+### Rate limit test — запит 6/11
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "test_rate",
+  "password": "test"
+}
+
+###
+
+### Rate limit test — запит 7/11
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "test_rate",
+  "password": "test"
+}
+
+###
+
+### Rate limit test — запит 8/11
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "test_rate",
+  "password": "test"
+}
+
+###
+
+### Rate limit test — запит 9/11
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "test_rate",
+  "password": "test"
+}
+
+###
+
+### Rate limit test — запит 10/11
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "test_rate",
+  "password": "test"
+}
+
+###
+
+### Rate limit test — запит 11/11 — має повернути 429
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "test_rate",
+  "password": "test"
+}
+
+###
+
 ### Оновлення токена через тіло запиту
 POST {{baseUrl}}/auth/refresh
 Content-Type: application/json
@@ -83,13 +206,13 @@ Content-Type: application/json
 
 ###
 
-### Профіль поточного користувача (GET /auth/me)
+### Профіль поточного користувача
 GET {{baseUrl}}/auth/me
 Authorization: Bearer {{accessToken}}
 
 ###
 
-### Вихід (logout)
+### Вихід
 POST {{baseUrl}}/auth/logout
 Authorization: Bearer {{accessToken}}
 
@@ -122,7 +245,7 @@ GET {{baseUrl}}/announcements/99999
 
 ###
 
-### POST /announcements — авторизований користувач
+### POST /announcements — без фото (JSON-подібний form-data)
 POST {{baseUrl}}/announcements
 Content-Type: application/json
 Authorization: Bearer {{accessToken}}
@@ -134,6 +257,34 @@ Authorization: Bearer {{accessToken}}
   "category": "sale",
   "contactInfo": "0991234567"
 }
+
+###
+
+### POST /announcements — з фото (multipart/form-data — використовуй REST Client або Postman)
+# POST {{baseUrl}}/announcements
+# Content-Type: multipart/form-data; boundary=----FormBoundary
+# Authorization: Bearer {{accessToken}}
+#
+# ------FormBoundary
+# Content-Disposition: form-data; name="title"
+# Продам велосипед Trek
+# ------FormBoundary
+# Content-Disposition: form-data; name="description"
+# Чудовий стан, повний привід, рік 2022
+# ------FormBoundary
+# Content-Disposition: form-data; name="price"
+# 8500
+# ------FormBoundary
+# Content-Disposition: form-data; name="category"
+# sale
+# ------FormBoundary
+# Content-Disposition: form-data; name="contactInfo"
+# veloman@gmail.com
+# ------FormBoundary
+# Content-Disposition: form-data; name="image"; filename="bike.jpg"
+# Content-Type: image/jpeg
+# < ./bike.jpg
+# ------FormBoundary--
 
 ###
 
@@ -192,17 +343,6 @@ Content-Type: application/json
 
 {
   "price": 1000
-}
-
-###
-
-### PATCH /announcements/:id — неіснуючий ID
-PATCH {{baseUrl}}/announcements/99999
-Content-Type: application/json
-Authorization: Bearer {{accessToken}}
-
-{
-  "price": 5000
 }
 
 ###

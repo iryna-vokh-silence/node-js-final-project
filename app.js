@@ -1,21 +1,52 @@
 import 'dotenv/config'
 import express from 'express'
+import helmet from 'helmet'
+import cors from 'cors'
 import cookieParser from 'cookie-parser'
+import rateLimit from 'express-rate-limit'
+import pinoHttp from 'pino-http'
 import swaggerUi from 'swagger-ui-express'
 import swaggerJsdoc from 'swagger-jsdoc'
 import { errors as celebrateErrors } from 'celebrate'
 import announcementsRouter from './src/routes/announcements.routes.js'
 import authRouter from './src/routes/auth.routes.js'
+import logger from './src/logger.js'
 
 const app = express()
+
+app.use(helmet())
+
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean)
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true)
+      } else {
+        callback(new Error('Not allowed by CORS'))
+      }
+    },
+    credentials: true,
+  })
+)
+
+app.use(pinoHttp({ logger }))
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many requests, please try again later' },
+  standardHeaders: true,
+  legacyHeaders: false,
+})
 
 const swaggerOptions = {
   definition: {
     openapi: '3.0.0',
     info: {
       title: 'Announcements REST API',
-      version: '2.0.0',
-      description: 'RESTful API для дошки оголошень з JWT автентифікацією',
+      version: '3.0.0',
+      description: 'RESTful API для дошки оголошень з JWT автентифікацією та фото',
     },
     servers: [{ url: 'http://localhost:3000' }],
   },
@@ -29,7 +60,7 @@ app.use(cookieParser())
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec))
 
-app.use('/auth', authRouter)
+app.use('/auth', authLimiter, authRouter)
 app.use('/announcements', announcementsRouter)
 
 app.use(celebrateErrors())
@@ -39,14 +70,14 @@ app.use((req, res) => {
 })
 
 app.use((err, req, res, next) => {
-  if (!err.status) console.error(err)
+  if (!err.status) logger.error(err)
+
+  if (err.message === 'Not allowed by CORS') {
+    return res.status(403).json({ error: 'CORS: origin not allowed' })
+  }
 
   if (err.type === 'entity.parse.failed' && err.status === 400) {
-    return res.status(400).json({
-      statusCode: 400,
-      error: 'Bad Request',
-      message: 'Invalid JSON format in request body',
-    })
+    return res.status(400).json({ error: 'Invalid JSON format in request body' })
   }
 
   if (err.status) {
@@ -67,6 +98,6 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 3000
 
 app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`)
-  console.log(`API docs: http://localhost:${PORT}/api-docs`)
+  logger.info(`Server is running on port ${PORT}`)
+  logger.info(`API docs: http://localhost:${PORT}/api-docs`)
 })

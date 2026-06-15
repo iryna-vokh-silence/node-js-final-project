@@ -1,6 +1,24 @@
+import { unlink } from 'fs/promises'
+import { v2 as cloudinary } from 'cloudinary'
 import createHttpError from 'http-errors'
 import prisma from '../../prisma/client.js'
 import { searchAnnouncements } from '../db/search.js'
+import logger from '../logger.js'
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+})
+
+async function uploadToCloudinary(filePath) {
+  try {
+    const result = await cloudinary.uploader.upload(filePath, { folder: 'announcements' })
+    return result.secure_url
+  } finally {
+    await unlink(filePath).catch(() => {})
+  }
+}
 
 const PER_PAGE = 10
 
@@ -43,9 +61,19 @@ export async function getAnnouncementById(req, res) {
 }
 
 export async function createAnnouncement(req, res) {
+  let imageUrl = null
+
+  if (req.file) {
+    imageUrl = await uploadToCloudinary(req.file.path)
+    logger.info({ imageUrl }, 'Photo uploaded to Cloudinary')
+  }
+
   const announcement = await prisma.announcement.create({
-    data: { ...req.body, userId: req.user.id },
+    data: { ...req.body, price: Number(req.body.price), userId: req.user.id, imageUrl },
   })
+
+  logger.info({ announcementId: announcement.id, userId: req.user.id }, 'Announcement created')
+
   res.status(201).json(announcement)
 }
 
@@ -55,12 +83,21 @@ export async function updateAnnouncement(req, res) {
   })
 
   if (announcement.userId !== req.user.id) {
+    if (req.file) await unlink(req.file.path).catch(() => {})
     throw createHttpError(403, 'Access denied')
+  }
+
+  const data = { ...req.body }
+  if (data.price !== undefined) data.price = Number(data.price)
+
+  if (req.file) {
+    data.imageUrl = await uploadToCloudinary(req.file.path)
+    logger.info({ imageUrl: data.imageUrl }, 'Photo uploaded to Cloudinary')
   }
 
   const updated = await prisma.announcement.update({
     where: { id: announcement.id },
-    data: req.body,
+    data,
   })
   res.json(updated)
 }

@@ -14,6 +14,7 @@ import {
   deleteAnnouncementValidator,
 } from '../validators/announcements.validators.js'
 import { authenticate } from '../middleware/auth.middleware.js'
+import { upload } from '../middleware/upload.middleware.js'
 
 const router = Router()
 
@@ -98,9 +99,31 @@ router.get('/:id', getByIdValidator, getAnnouncementById)
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
- *             $ref: '#/components/schemas/AnnouncementInput'
+ *             type: object
+ *             required: [title, description, price, category, contactInfo]
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 minLength: 5
+ *                 maxLength: 100
+ *               description:
+ *                 type: string
+ *                 minLength: 10
+ *               price:
+ *                 type: number
+ *                 minimum: 0.01
+ *               category:
+ *                 type: string
+ *                 enum: [sale, service, job, other]
+ *               contactInfo:
+ *                 type: string
+ *                 minLength: 5
+ *               image:
+ *                 type: string
+ *                 format: binary
+ *                 description: Фото оголошення (опціонально)
  *     responses:
  *       201:
  *         description: Оголошення створено
@@ -113,7 +136,7 @@ router.get('/:id', getByIdValidator, getAnnouncementById)
  *       401:
  *         description: Не авторизований
  */
-router.post('/', authenticate, createAnnouncementValidator, createAnnouncement)
+router.post('/', authenticate, upload.single('image'), createAnnouncementValidator, createAnnouncement)
 
 /**
  * @swagger
@@ -132,9 +155,25 @@ router.post('/', authenticate, createAnnouncementValidator, createAnnouncement)
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
- *             $ref: '#/components/schemas/AnnouncementUpdate'
+ *             type: object
+ *             minProperties: 1
+ *             properties:
+ *               title:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               price:
+ *                 type: number
+ *               category:
+ *                 type: string
+ *                 enum: [sale, service, job, other]
+ *               contactInfo:
+ *                 type: string
+ *               image:
+ *                 type: string
+ *                 format: binary
  *     responses:
  *       200:
  *         description: Оновлено
@@ -145,11 +184,11 @@ router.post('/', authenticate, createAnnouncementValidator, createAnnouncement)
  *       401:
  *         description: Не авторизований
  *       403:
- *         description: Немає доступу (чуже оголошення)
+ *         description: Немає доступу
  *       404:
  *         description: Не знайдено
  */
-router.patch('/:id', authenticate, updateAnnouncementValidator, updateAnnouncement)
+router.patch('/:id', authenticate, upload.single('image'), updateAnnouncementValidator, updateAnnouncement)
 
 /**
  * @swagger
@@ -171,7 +210,7 @@ router.patch('/:id', authenticate, updateAnnouncementValidator, updateAnnounceme
  *       401:
  *         description: Не авторизований
  *       403:
- *         description: Немає доступу (чуже оголошення)
+ *         description: Немає доступу
  *       404:
  *         description: Не знайдено
  */
@@ -197,6 +236,9 @@ router.delete('/:id', authenticate, deleteAnnouncementValidator, deleteAnnouncem
  *           enum: [sale, service, job, other]
  *         contactInfo:
  *           type: string
+ *         imageUrl:
+ *           type: string
+ *           nullable: true
  *         userId:
  *           type: integer
  *         createdAt:
