@@ -9,17 +9,18 @@ const db = new Database(dbPath)
 db.function('LOWER_U', (s) => (s ? s.toLowerCase() : s))
 
 const stmtCount = db.prepare(
-  `SELECT COUNT(*) AS count FROM "Announcement" WHERE LOWER_U(title) LIKE ?`
+  `SELECT COUNT(*) AS count FROM "Announcement" WHERE LOWER_U(title) LIKE ? ESCAPE '\\'`
 )
 
 export function searchAnnouncements(search, orderDir, perPage, offset) {
-  const pattern = `%${search.toLowerCase()}%`
+  const escaped = search.toLowerCase().replace(/[%_\\]/g, '\\$&')
+  const pattern = `%${escaped}%`
 
   const countRow = stmtCount.get(pattern)
   const total = Number(countRow.count)
 
   const stmt = db.prepare(
-    `SELECT * FROM "Announcement" WHERE LOWER_U(title) LIKE ? ORDER BY createdAt ${orderDir} LIMIT ? OFFSET ?`
+    `SELECT * FROM "Announcement" WHERE LOWER_U(title) LIKE ? ESCAPE '\\' ORDER BY createdAt ${orderDir} LIMIT ? OFFSET ?`
   )
   const rows = stmt.all(pattern, perPage, offset)
 
