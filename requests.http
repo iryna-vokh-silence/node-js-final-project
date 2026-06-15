@@ -1,0 +1,79 @@
+### GET /announcements — без параметрів
+GET http://localhost:3000/announcements
+
+###
+
+### GET /announcements — пошук по назві
+GET http://localhost:3000/announcements?search=ноутбук
+
+###
+
+### GET /announcements — сортування та пагінація
+GET http://localhost:3000/announcements?sort=oldest&page=1
+
+###
+
+### GET /announcements/:id — існуючий запис
+GET http://localhost:3000/announcements/1
+
+###
+
+### GET /announcements/:id — неіснуючий ID
+GET http://localhost:3000/announcements/99999
+
+###
+
+### POST /announcements — валідні дані
+POST http://localhost:3000/announcements
+Content-Type: application/json
+
+{
+  "title": "Продам ноутбук ASUS",
+  "description": "Відмінний стан, 16GB RAM, SSD 512GB",
+  "price": 18000,
+  "category": "sale",
+  "contactInfo": "0991234567"
+}
+
+###
+
+### POST /announcements — невалідні дані (перевірка валідації)
+POST http://localhost:3000/announcements
+Content-Type: application/json
+
+{
+  "title": "AB",
+  "price": -100,
+  "category": "unknown"
+}
+
+###
+
+### PATCH /announcements/:id — часткове оновлення
+PATCH http://localhost:3000/announcements/1
+Content-Type: application/json
+
+{
+  "price": 16000,
+  "title": "Продам ноутбук ASUS (торг)"
+}
+
+###
+
+### PATCH /announcements/:id — неіснуючий ID
+PATCH http://localhost:3000/announcements/99999
+Content-Type: application/json
+
+{
+  "price": 5000
+}
+
+###
+
+### DELETE /announcements/:id
+DELETE http://localhost:3000/announcements/1
+
+###
+
+### DELETE /announcements/:id — неіснуючий ID
+DELETE http://localhost:3000/announcements/99999
