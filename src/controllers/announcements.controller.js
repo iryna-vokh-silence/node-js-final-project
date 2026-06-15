@@ -1,26 +1,28 @@
 import prisma from '../../prisma/client.js'
+import { searchAnnouncements } from '../db/search.js'
 
 const PER_PAGE = 10
 
 export async function getAnnouncements(req, res) {
   const { search, sort, page } = req.query
   const currentPage = Number(page) || 1
+  const offset = (currentPage - 1) * PER_PAGE
+  const orderDir = sort === 'oldest' ? 'ASC' : 'DESC'
 
-  const where = search
-    ? { title: { contains: search, mode: 'insensitive' } }
-    : {}
+  let total, data
 
-  const orderBy = { createdAt: sort === 'oldest' ? 'asc' : 'desc' }
-
-  const [total, data] = await Promise.all([
-    prisma.announcement.count({ where }),
-    prisma.announcement.findMany({
-      where,
-      orderBy,
-      skip: (currentPage - 1) * PER_PAGE,
-      take: PER_PAGE,
-    }),
-  ])
+  if (search) {
+    // Кастомний пошук через better-sqlite3 для Unicode case-insensitive LIKE
+    const result = searchAnnouncements(search, orderDir, PER_PAGE, offset)
+    total = result.total
+    data = result.rows
+  } else {
+    const orderBy = { createdAt: sort === 'oldest' ? 'asc' : 'desc' }
+    ;[total, data] = await Promise.all([
+      prisma.announcement.count(),
+      prisma.announcement.findMany({ orderBy, skip: offset, take: PER_PAGE }),
+    ])
+  }
 
   res.json({
     data,
