@@ -1,31 +1,131 @@
-### GET /announcements — без параметрів
-GET http://localhost:3000/announcements
+@baseUrl = http://localhost:3000
+@accessToken = REPLACE_WITH_ACCESS_TOKEN
+@accessToken2 = REPLACE_WITH_ACCESS_TOKEN_USER2
+
+### ── AUTH ─────────────────────────────────────────
+
+### Реєстрація нового користувача
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "secret123",
+  "name": "Іван"
+}
+
+###
+
+### Реєстрація з вже існуючим username — має повернути 409
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "secret123",
+  "name": "Іван"
+}
+
+###
+
+### Реєстрація другого користувача
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "olena_kovalenko",
+  "password": "password456",
+  "name": "Олена"
+}
+
+###
+
+### Вхід — валідні дані
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "secret123"
+}
+
+###
+
+### Вхід — невірний пароль (має повернути 401)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "ivan_petrenko",
+  "password": "wrongpassword"
+}
+
+###
+
+### Вхід — неіснуючий username (має повернути 401)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "not_exists",
+  "password": "secret123"
+}
+
+###
+
+### Оновлення токена через тіло запиту
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "REPLACE_WITH_REFRESH_TOKEN"
+}
+
+###
+
+### Профіль поточного користувача (GET /auth/me)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{accessToken}}
+
+###
+
+### Вихід (logout)
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{accessToken}}
+
+###
+
+### ── ANNOUNCEMENTS ────────────────────────────────
+
+### GET /announcements — без параметрів (публічний)
+GET {{baseUrl}}/announcements
 
 ###
 
 ### GET /announcements — пошук по назві
-GET http://localhost:3000/announcements?search=ноутбук
+GET {{baseUrl}}/announcements?search=ноутбук
 
 ###
 
 ### GET /announcements — сортування та пагінація
-GET http://localhost:3000/announcements?sort=oldest&page=1
+GET {{baseUrl}}/announcements?sort=oldest&page=1
 
 ###
 
-### GET /announcements/:id — існуючий запис
-GET http://localhost:3000/announcements/1
+### GET /announcements/:id — існуючий запис (публічний)
+GET {{baseUrl}}/announcements/1
 
 ###
 
-### GET /announcements/:id — неіснуючий ID
-GET http://localhost:3000/announcements/99999
+### GET /announcements/:id — неіснуючий ID (має повернути 404)
+GET {{baseUrl}}/announcements/99999
 
 ###
 
-### POST /announcements — валідні дані
-POST http://localhost:3000/announcements
+### POST /announcements — авторизований користувач
+POST {{baseUrl}}/announcements
 Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 {
   "title": "Продам ноутбук ASUS",
@@ -37,9 +137,24 @@ Content-Type: application/json
 
 ###
 
-### POST /announcements — невалідні дані (перевірка валідації)
-POST http://localhost:3000/announcements
+### POST /announcements — без токена (має повернути 401)
+POST {{baseUrl}}/announcements
 Content-Type: application/json
+
+{
+  "title": "Продам велосипед Trek",
+  "description": "Чудовий стан повний привід",
+  "price": 5000,
+  "category": "sale",
+  "contactInfo": "0501234567"
+}
+
+###
+
+### POST /announcements — невалідні дані (перевірка валідації)
+POST {{baseUrl}}/announcements
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 {
   "title": "AB",
@@ -49,20 +164,42 @@ Content-Type: application/json
 
 ###
 
-### PATCH /announcements/:id — часткове оновлення
-PATCH http://localhost:3000/announcements/1
+### PATCH /announcements/:id — часткове оновлення власником
+PATCH {{baseUrl}}/announcements/1
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "price": 16000
+}
+
+###
+
+### PATCH /announcements/:id — спроба оновити чуже оголошення (має повернути 403)
+PATCH {{baseUrl}}/announcements/1
+Content-Type: application/json
+Authorization: Bearer {{accessToken2}}
+
+{
+  "price": 1000
+}
+
+###
+
+### PATCH /announcements/:id — без токена (має повернути 401)
+PATCH {{baseUrl}}/announcements/1
 Content-Type: application/json
 
 {
-  "price": 16000,
-  "title": "Продам ноутбук ASUS (торг)"
+  "price": 1000
 }
 
 ###
 
 ### PATCH /announcements/:id — неіснуючий ID
-PATCH http://localhost:3000/announcements/99999
+PATCH {{baseUrl}}/announcements/99999
 Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 {
   "price": 5000
@@ -70,10 +207,23 @@ Content-Type: application/json
 
 ###
 
-### DELETE /announcements/:id
-DELETE http://localhost:3000/announcements/1
+### DELETE /announcements/:id — власником
+DELETE {{baseUrl}}/announcements/1
+Authorization: Bearer {{accessToken}}
+
+###
+
+### DELETE /announcements/:id — спроба видалити чуже оголошення (має повернути 403)
+DELETE {{baseUrl}}/announcements/1
+Authorization: Bearer {{accessToken2}}
+
+###
+
+### DELETE /announcements/:id — без токена (має повернути 401)
+DELETE {{baseUrl}}/announcements/1
 
 ###
 
 ### DELETE /announcements/:id — неіснуючий ID
-DELETE http://localhost:3000/announcements/99999
+DELETE {{baseUrl}}/announcements/99999
+Authorization: Bearer {{accessToken}}

@@ -1,8 +1,11 @@
+import 'dotenv/config'
 import express from 'express'
+import cookieParser from 'cookie-parser'
 import swaggerUi from 'swagger-ui-express'
 import swaggerJsdoc from 'swagger-jsdoc'
 import { errors as celebrateErrors } from 'celebrate'
 import announcementsRouter from './src/routes/announcements.routes.js'
+import authRouter from './src/routes/auth.routes.js'
 
 const app = express()
 
@@ -11,14 +14,10 @@ const swaggerOptions = {
     openapi: '3.0.0',
     info: {
       title: 'Announcements REST API',
-      version: '1.0.0',
-      description: 'RESTful API для дошки оголошень',
+      version: '2.0.0',
+      description: 'RESTful API для дошки оголошень з JWT автентифікацією',
     },
-    servers: [
-      {
-        url: 'http://localhost:3000',
-      },
-    ],
+    servers: [{ url: 'http://localhost:3000' }],
   },
   apis: ['./src/routes/*.js'],
 }
@@ -26,35 +25,32 @@ const swaggerOptions = {
 const swaggerSpec = swaggerJsdoc(swaggerOptions)
 
 app.use(express.json())
+app.use(cookieParser())
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec))
 
+app.use('/auth', authRouter)
 app.use('/announcements', announcementsRouter)
 
 app.use(celebrateErrors())
 
-// 404 Not Found handler - must be after all routes
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' })
 })
 
-// Error handling middleware
 app.use((err, req, res, next) => {
-  console.error(err)
+  if (!err.status) console.error(err)
 
   if (err.type === 'entity.parse.failed' && err.status === 400) {
     return res.status(400).json({
       statusCode: 400,
       error: 'Bad Request',
-      message: 'Invalid JSON',
-      validation: {
-        body: {
-          source: 'body',
-          keys: [],
-          message: 'Invalid JSON format in request body',
-        },
-      },
+      message: 'Invalid JSON format in request body',
     })
+  }
+
+  if (err.status) {
+    return res.status(err.status).json({ error: err.message })
   }
 
   if (err.code === 'P2025') {
@@ -63,10 +59,6 @@ app.use((err, req, res, next) => {
 
   if (err.code === 'P2002') {
     return res.status(409).json({ error: 'Unique constraint violation' })
-  }
-
-  if (err.code === 'P2003') {
-    return res.status(400).json({ error: 'Foreign key constraint failed' })
   }
 
   res.status(500).json({ error: 'Internal server error' })

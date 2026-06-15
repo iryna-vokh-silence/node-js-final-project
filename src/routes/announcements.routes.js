@@ -13,6 +13,7 @@ import {
   updateAnnouncementValidator,
   deleteAnnouncementValidator,
 } from '../validators/announcements.validators.js'
+import { authenticate } from '../middleware/auth.middleware.js'
 
 const router = Router()
 
@@ -34,19 +35,17 @@ const router = Router()
  *         name: search
  *         schema:
  *           type: string
- *         description: Пошук по назві (нечутливий до регістру)
+ *         description: Пошук по назві
  *       - in: query
  *         name: sort
  *         schema:
  *           type: string
  *           enum: [newest, oldest]
- *         description: Порядок сортування
  *       - in: query
  *         name: page
  *         schema:
  *           type: integer
  *           minimum: 1
- *         description: Номер сторінки
  *     responses:
  *       200:
  *         description: Список оголошень з пагінацією
@@ -84,7 +83,7 @@ router.get('/', getAnnouncementsValidator, getAnnouncements)
  *             schema:
  *               $ref: '#/components/schemas/Announcement'
  *       404:
- *         description: Оголошення не знайдено
+ *         description: Не знайдено
  */
 router.get('/:id', getByIdValidator, getAnnouncementById)
 
@@ -92,8 +91,10 @@ router.get('/:id', getByIdValidator, getAnnouncementById)
  * @swagger
  * /announcements:
  *   post:
- *     summary: Створити нове оголошення
+ *     summary: Створити оголошення (потребує авторизації)
  *     tags: [Announcements]
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -109,15 +110,19 @@ router.get('/:id', getByIdValidator, getAnnouncementById)
  *               $ref: '#/components/schemas/Announcement'
  *       400:
  *         description: Помилка валідації
+ *       401:
+ *         description: Не авторизований
  */
-router.post('/', createAnnouncementValidator, createAnnouncement)
+router.post('/', authenticate, createAnnouncementValidator, createAnnouncement)
 
 /**
  * @swagger
  * /announcements/{id}:
  *   patch:
- *     summary: Частково оновити оголошення
+ *     summary: Оновити оголошення (лише власник)
  *     tags: [Announcements]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -132,24 +137,28 @@ router.post('/', createAnnouncementValidator, createAnnouncement)
  *             $ref: '#/components/schemas/AnnouncementUpdate'
  *     responses:
  *       200:
- *         description: Оголошення оновлено
+ *         description: Оновлено
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Announcement'
- *       400:
- *         description: Помилка валідації
+ *       401:
+ *         description: Не авторизований
+ *       403:
+ *         description: Немає доступу (чуже оголошення)
  *       404:
- *         description: Оголошення не знайдено
+ *         description: Не знайдено
  */
-router.patch('/:id', updateAnnouncementValidator, updateAnnouncement)
+router.patch('/:id', authenticate, updateAnnouncementValidator, updateAnnouncement)
 
 /**
  * @swagger
  * /announcements/{id}:
  *   delete:
- *     summary: Видалити оголошення
+ *     summary: Видалити оголошення (лише власник)
  *     tags: [Announcements]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -158,11 +167,15 @@ router.patch('/:id', updateAnnouncementValidator, updateAnnouncement)
  *           type: integer
  *     responses:
  *       204:
- *         description: Оголошення видалено
+ *         description: Видалено
+ *       401:
+ *         description: Не авторизований
+ *       403:
+ *         description: Немає доступу (чуже оголошення)
  *       404:
- *         description: Оголошення не знайдено
+ *         description: Не знайдено
  */
-router.delete('/:id', deleteAnnouncementValidator, deleteAnnouncement)
+router.delete('/:id', authenticate, deleteAnnouncementValidator, deleteAnnouncement)
 
 /**
  * @swagger
@@ -184,6 +197,8 @@ router.delete('/:id', deleteAnnouncementValidator, deleteAnnouncement)
  *           enum: [sale, service, job, other]
  *         contactInfo:
  *           type: string
+ *         userId:
+ *           type: integer
  *         createdAt:
  *           type: string
  *           format: date-time

@@ -1,3 +1,4 @@
+import createHttpError from 'http-errors'
 import prisma from '../../prisma/client.js'
 import { searchAnnouncements } from '../db/search.js'
 
@@ -12,7 +13,6 @@ export async function getAnnouncements(req, res) {
   let total, data
 
   if (search) {
-    // Кастомний пошук через better-sqlite3 для Unicode case-insensitive LIKE
     const result = searchAnnouncements(search, orderDir, PER_PAGE, offset)
     total = result.total
     data = result.rows
@@ -43,21 +43,37 @@ export async function getAnnouncementById(req, res) {
 }
 
 export async function createAnnouncement(req, res) {
-  const announcement = await prisma.announcement.create({ data: req.body })
+  const announcement = await prisma.announcement.create({
+    data: { ...req.body, userId: req.user.id },
+  })
   res.status(201).json(announcement)
 }
 
 export async function updateAnnouncement(req, res) {
-  const announcement = await prisma.announcement.update({
+  const announcement = await prisma.announcement.findUniqueOrThrow({
     where: { id: Number(req.params.id) },
+  })
+
+  if (announcement.userId !== req.user.id) {
+    throw createHttpError(403, 'Access denied')
+  }
+
+  const updated = await prisma.announcement.update({
+    where: { id: announcement.id },
     data: req.body,
   })
-  res.json(announcement)
+  res.json(updated)
 }
 
 export async function deleteAnnouncement(req, res) {
-  await prisma.announcement.delete({
+  const announcement = await prisma.announcement.findUniqueOrThrow({
     where: { id: Number(req.params.id) },
   })
+
+  if (announcement.userId !== req.user.id) {
+    throw createHttpError(403, 'Access denied')
+  }
+
+  await prisma.announcement.delete({ where: { id: announcement.id } })
   res.status(204).end()
 }

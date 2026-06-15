@@ -1,7 +1,7 @@
 import 'dotenv/config'
 import Database from 'better-sqlite3'
 
-const dbPath = (process.env.DATABASE_URL || 'file:./prisma/dev.db').replace('file:', '')
+const dbPath = (process.env.DATABASE_URL || 'file:./dev.db').replace('file:', '')
 
 const db = new Database(dbPath)
 
