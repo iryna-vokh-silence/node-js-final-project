@@ -1,5 +1,6 @@
 import multer from 'multer'
 import path from 'path'
+import createHttpError from 'http-errors'
 
 const storage = multer.diskStorage({
   destination: 'uploads/',
@@ -13,7 +14,7 @@ const fileFilter = (req, file, cb) => {
   if (file.mimetype.startsWith('image/')) {
     cb(null, true)
   } else {
-    cb(new Error('Only image files are allowed'), false)
+    cb(createHttpError(400, 'Only image files are allowed'), false)
   }
 }
 

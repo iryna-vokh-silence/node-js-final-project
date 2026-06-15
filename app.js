@@ -8,6 +8,7 @@ import pinoHttp from 'pino-http'
 import swaggerUi from 'swagger-ui-express'
 import swaggerJsdoc from 'swagger-jsdoc'
 import { errors as celebrateErrors } from 'celebrate'
+import multer from 'multer'
 import announcementsRouter from './src/routes/announcements.routes.js'
 import authRouter from './src/routes/auth.routes.js'
 import logger from './src/logger.js'
@@ -71,6 +72,10 @@ app.use((req, res) => {
 
 app.use((err, req, res, next) => {
   if (!err.status) logger.error(err)
+
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({ error: err.message })
+  }
 
   if (err.message === 'Not allowed by CORS') {
     return res.status(403).json({ error: 'CORS: origin not allowed' })
